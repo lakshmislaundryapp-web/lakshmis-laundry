@@ -223,7 +223,10 @@ function waFirst(){ var s = curStore(); var ph = phoneOf(s); return ph ? "https:
 var VIEWS = {};
 function ctaHtml(a, t, sub){ return '<button class="cta" data-a="' + a + '"><span class="tic">' + ic("truck") + '</span><span><b>' + t + '</b><small>' + sub + '</small></span><span class="chev">' + ic("chev") + '</span></button>'; }
 function qaHtml(L){ return '<div class="qa">' + L.map(function(x){ var inner = '<span class="tic' + (x.g ? " g" : "") + '">' + ic(x.ic) + '</span><span class="ql">' + x.t + '</span>'; return x.href ? '<a href="' + esc(x.href) + '" target="_blank" rel="noopener">' + inner + '</a>' : '<button data-a="' + x.a + '">' + inner + '</button>'; }).join("") + '</div>'; }
+function stShut(s){ var c = s && s.cl; if (!c) return false; var t = new Date(); var d = t.getFullYear() + "-" + ("0" + (t.getMonth() + 1)).slice(-2) + "-" + ("0" + t.getDate()).slice(-2); return !(c.t && d >= c.t); }
+function shutHtml(s){ var c = s.cl || {}; return '<div class="msg warn"><b>' + esc(s.name || "Store") + ' is temporarily closed' + (c.t ? " – reopening on " + esc(fmtDate(c.t)) : "") + '.</b>' + (c.r ? '<br>' + esc(c.r) : "") + '<br>New pickups cannot be booked now. You can still see your bills and pay dues.</div>'; }
 VIEWS.home = function(){ if (B) return VIEWS.bill(); var s = curStore(); var ph = phoneOf(s); var wa = ph ? [{href: "https://wa.me/91" + ph, ic: "wa", g: 1, t: "WhatsApp us"}] : [];
+  if (stShut(s)) return shutHtml(s) + qaHtml([{a: "trk", ic: "receipt", t: (K && K.ck) ? "My bills" : "Track & pay"}, {a: "rates", ic: "tag", t: "Our rates"}].concat(wa)) + ((K && K.ck) ? signOutLink() : "");
   if (K && K.ck) return ctaHtml("bookK", "Book a pickup", "Pick a date and time") + qaHtml([{a: "trk", ic: "receipt", t: "My bills"}, {a: "rates", ic: "tag", t: "Our rates"}].concat(wa)) + svcHtml() + howHtml() + signOutLink();
   return ctaHtml("login", "Book a pickup", "Pick a date and time") + qaHtml([{a: "trk", ic: "receipt", t: "Track & pay"}, {a: "rates", ic: "tag", t: "Our rates"}].concat(wa)) +
     '<div class="regc"><span class="sic w">' + ic("userplus") + '</span><span class="rt"><b>New customer?</b><small>Register in one minute</small></span><button class="btn" data-a="reg">Register</button></div>' + svcHtml() + howHtml(); };
@@ -272,7 +275,7 @@ function ridersOf(sid, d){ return Math.max(1, +(((LOAD && LOAD.r || {})[sid] || 
 /* V96: a pickup is already booked in the same apartment – suggest that slot for one rider trip */
 function myApt(){ return (B && B.apt) ? {id: B.apt, n: B.apn || ""} : (K && K.apt) ? {id: K.apt, n: K.apn || ""} : null; }
 function sameSlots(sid, d, sl){ var a = myApt(); if (!a) return []; var L = ((((LOAD && LOAD.a) || {})[sid] || {})[d] || {})[a.id] || []; return sl.filter(function(x){ return L.indexOf(x) >= 0; }); }
-VIEWS.book = function(){ var s = curStore(); var who = B ? {name: B.cname, cid: B.cid, ck: B.ck} : K; if (!who || !who.ck) return VIEWS.login();
+VIEWS.book = function(){ var s = curStore(); if (stShut(s)) return backBtn() + shutHtml(s); var who = B ? {name: B.cname, cid: B.cid, ck: B.ck} : K; if (!who || !who.ck) return VIEWS.login();
   if (!B && K && K.pk) return backBtn() + '<h2>Book a pickup</h2><div class="msg warn"><b>You already have a pickup booked for ' + esc(fmtDate(K.pk.d)) + (K.pk.s ? ", " + esc(K.pk.s) : "") + '.</b><br>To change it, please call or WhatsApp the store.</div>' + signOutLink();
   var days = []; for (var i = 0; i < 7; i++) days.push(addDays(i)); if (!F.date || days.indexOf(F.date) < 0) F.date = days[0];
   var sl = ((s.slots || {})[DAYS[new Date(F.date + "T00:00:00").getDay()]] || []).slice().sort().filter(function(x){ return slotOk(F.date, x); });
